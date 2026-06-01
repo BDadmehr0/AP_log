@@ -1,9 +1,31 @@
+import logging
+import warnings
+
+# -----------------------------
+# SUPPRESS ALL WARNINGS
+# -----------------------------
+# Suppress Scapy runtime/startup warnings
+logging.getLogger("scapy").setLevel(logging.ERROR)
+# Suppress standard Python and third-party warnings
+warnings.filterwarnings("ignore")
+
 import subprocess
 import re
 import requests
 import socket
 from scapy.all import sr1, IP, ICMP
 import dns.resolver
+
+# -----------------------------
+# ANSI TERMINAL COLORS
+# -----------------------------
+C_RESET  = "\033[0m"
+C_BOLD   = "\033[1m"
+C_CYAN   = "\033[36m"
+C_GREEN  = "\033[32m"
+C_YELLOW = "\033[33m"
+C_RED    = "\033[31m"
+C_PURPLE = "\033[35m"
 
 # -----------------------------
 # ARP TABLE
@@ -90,12 +112,14 @@ def guess_os(ip):
 
 
 # -----------------------------
-# MAIN
+# MAIN EXECUTOR
 # -----------------------------
 def main():
     devices = get_arp_table()
 
-    print("=" * 80)
+    # Sleek minimalist header
+    print(f"\n{C_BOLD}{C_PURPLE}⚡ NET SCANNER{C_RESET} | Found {len(devices)} active targets\n" + "─" * 70)
+
     for ip, mac in devices:
         vendor = get_vendor(mac)
         netbios = get_netbios_name(ip)
@@ -105,21 +129,23 @@ def main():
         # Best name selection
         device_name = netbios or mdns or "Unknown"
 
+        # Original confidence logic preserved
         confidence = "Low"
+        c_color = C_RED
         if netbios or mdns:
             confidence = "High"
+            c_color = C_GREEN
         elif vendor != "Unknown":
             confidence = "Medium"
+            c_color = C_YELLOW
 
-        print(f"""
-IP        : {ip}
-MAC       : {mac}
-Vendor    : {vendor}
-Name      : {device_name}
-OS Guess  : {os_guess} (TTL={ttl})
-Confidence: {confidence}
-""")
-        print("-" * 80)
+        # Format TTL only if available
+        ttl_str = f" (TTL={ttl})" if ttl else ""
+        
+        # Ultra-clean 2-line modern output
+        print(f"{C_BOLD}{C_CYAN}[▶] {ip:<15}{C_RESET} ➔  {C_PURPLE}{mac}{C_RESET} [{C_YELLOW}{vendor}{C_RESET}]")
+        print(f"    ↳ Name: {C_BOLD}{device_name}{C_RESET} | OS: {C_GREEN}{os_guess}{ttl_str}{C_RESET} | Trust: {c_color}{confidence}{C_RESET}")
+        print("─" * 70)
 
 
 if __name__ == "__main__":
